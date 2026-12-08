@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cotizador Roll-In-Time</title>
+  <style>
+    :root {
+      --bg-humo: #F5F2EB;
+      --card-crema: #FCFBF7;
+      --borde-pergamino: #D9CEBE;
+      --rojo-tenue: #8E3B3B;
+      --rojo-suave-bg: #F6E9E8;
+      --rojo-hover: #752E2E;
+      --texto-oscuro: #2C2420;
+      --texto-suave: #665B54;
+      --verde-ok: #3D5A45;
+      --verde-ok-bg: #EAF2EC;
+      --ambar-aviso: #8A5A2B;
+      --ambar-aviso-bg: #F9EFE3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: linear-gradient(180deg, var(--bg-humo) 0%, #ECE6DC 100%);
+      color: var(--texto-oscuro);
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+      min-height: 100vh;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--card-crema);
+      border: 1px solid var(--borde-pergamino);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(44, 36, 32, 0.08);
+      padding: 16px;
+    }
+
+    .header {
+      text-align: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--borde-pergamino);
+    }
+
+    .header-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--rojo-tenue);
+      margin-bottom: 3px;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      line-height: 1.2;
+      color: var(--texto-oscuro);
+      font-weight: 700;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--texto-oscuro);
+      margin-bottom: 5px;
+    }
+
+    select,
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--texto-oscuro);
+      background-color: var(--bg-humo);
+      border: 1px solid var(--borde-pergamino);
+      border-radius: 9px;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--rojo-tenue);
+      background-color: #FFFFFF;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: var(--texto-suave);
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+
+    .avail-badge {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      border: 1px solid transparent;
+    }
+
+    .avail-libre {
+      background-color: var(--verde-ok-bg);
+      color: var(--verde-ok);
+      border-color: #C5D9CA;
+    }
+
+    .avail-ocupada {
+      background-color: var(--ambar-aviso-bg);
+      color: var(--ambar-aviso);
+      border-color: #E5CCB0;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--rojo-tenue);
+      color: var(--bg-humo);
+      border: 1px solid var(--rojo-tenue);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--rojo-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--rojo-suave-bg);
+      color: var(--rojo-tenue);
+      border: 1px solid #D7B3B0;
+    }
+
+    .btn-secondary:hover {
+      background-color: #EED8D6;
+    }
+
+    .result-box {
+      margin-top: 14px;
+      padding: 12px;
+      background-color: var(--bg-humo);
+      border: 1px solid var(--borde-pergamino);
+      border-radius: 10px;
+      display: none;
+    }
+
+    .result-box.visible {
+      display: block;
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed var(--borde-pergamino);
+    }
+
+    .result-label {
+      font-size: 0.85rem;
+      color: var(--texto-suave);
+      font-weight: 700;
+    }
+
+    .result-total {
+      font-size: 1.3rem;
+      color: var(--rojo-tenue);
+      font-weight: 700;
+    }
+
+    .summary-text {
+      width: 100%;
+      min-height: 112px;
+      padding: 9px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      color: var(--texto-oscuro);
+      background-color: var(--card-crema);
+      border: 1px solid var(--borde-pergamino);
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    .copy-status {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--verde-ok);
+      min-height: 18px;
+      text-align: center;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <header class="header">
+      <div class="header-kicker">Crónicas de Mesa · WhatsApp Rápido</div>
+      <h1>Cotizador Roll-In-Time</h1>
+    </header>
+
+    <form id="cotizadorForm" onsubmit="return false;">
+      <div class="field">
+        <label for="modalidad">Separa mesa</label>
+        <select id="modalidad">
+          <option value="entrenamiento" data-precio="25" data-nombre="Sesión de Entrenamiento">
+            Sesión de Entrenamiento (S/ 25)
+          </option>
+          <option value="oneshot" data-precio="40" data-nombre="One-Shot">
+            One-Shot (S/ 40)
+          </option>
+          <option value="campana" data-precio="100" data-nombre="Campaña D&D">
+            Campaña D&amp;D (S/ 100)
+          </option>
+        </select>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="horas">Cantidad de horas</label>
+          <input type="number" id="horas" min="1" step="1" value="2" />
+          <div class="hint">Mínimo 1 hora.</div>
+        </div>
+
+        <div class="field">
+          <label for="fecha">Fecha de reserva</label>
+          <input type="date" id="fecha" />
+          <div class="hint">Verifica disponibilidad.</div>
+        </div>
+      </div>
+
+      <div id="disponibilidadMsg" class="avail-badge avail-libre">
+        Selecciona una fecha para revisar disponibilidad.
+      </div>
+
+      <div class="field" style="margin-top: 10px;">
+        <label for="local">Modalidad de espacio</label>
+        <select id="local">
+          <option value="virtual" data-extra="0" data-nombre="Sesión virtual">
+            Sesión virtual (+ S/ 0)
+          </option>
+          <option value="mesa" data-extra="10" data-nombre="Separa tu mesa">
+            Separa tu mesa (+ S/ 10 fijo)
+          </option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btnCalcular" class="btn-primary">Calcular</button>
+        <button type="button" id="btnCopiar" class="btn-secondary">Copiar resumen</button>
+      </div>
+    </form>
+
+    <section id="resultadoBox" class="result-box" aria-live="polite">
+      <div class="result-top">
+        <span class="result-label" id="resHorasLabel">Total horas: 2 h</span>
+        <span class="result-total" id="resTotal">Total: S/ 60.00</span>
+      </div>
+      <textarea id="resumenTexto" class="summary-text" readonly></textarea>
+      <div id="copyStatus" class="copy-status"></div>
+    </section>
+  </main>
+
+  <script>
+    // Fechas de ejemplo marcadas como ya separadas (ajustables en código sin backend)
+    const FECHAS_RESERVADAS = [
+      "2026-12-12",
+      "2026-12-19",
+      "2026-12-26"
+    ];
+
+    const modalidadEl = document.getElementById("modalidad");
+    const horasEl = document.getElementById("horas");
+    const fechaEl = document.getElementById("fecha");
+    const localEl = document.getElementById("local");
+    const disponibilidadEl = document.getElementById("disponibilidadMsg");
+    const btnCalcular = document.getElementById("btnCalcular");
+    const btnCopiar = document.getElementById("btnCopiar");
+    const resultadoBox = document.getElementById("resultadoBox");
+    const resHorasLabel = document.getElementById("resHorasLabel");
+    const resTotal = document.getElementById("resTotal");
+    const resumenTextoEl = document.getElementById("resumenTexto");
+    const copyStatusEl = document.getElementById("copyStatus");
+
+    function obtenerHorasValidas() {
+      const parsed = parseInt(horasEl.value, 10);
+      if (isNaN(parsed) || parsed < 1) {
+        horasEl.value = 1;
+        return 1;
+      }
+      horasEl.value = parsed;
+      return parsed;
+    }
+
+    function formatearFecha(isoDate) {
+      if (!isoDate) return "Por coordinar";
+      const parts = isoDate.split("-");
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function evaluarDisponibilidad() {
+      const fechaVal = fechaEl.value;
+      const horas = obtenerHorasValidas();
+      const esMesa = localEl.value === "mesa";
+
+      if (!fechaVal) {
+        disponibilidadEl.className = "avail-badge avail-libre";
+        disponibilidadEl.textContent = `Reserva de ${horas} h (${esMesa ? "mesa física" : "sesión virtual"}). Elige fecha para revisar agenda.`;
+        return { estado: "Sin fecha elegida", textoCorto: "Por coordinar" };
+      }
+
+      const fechaFormateada = formatearFecha(fechaVal);
+      const estaOcupada = FECHAS_RESERVADAS.includes(fechaVal);
+
+      if (estaOcupada) {
+        disponibilidadEl.className = "avail-badge avail-ocupada";
+        disponibilidadEl.textContent = `Fecha ${fechaFormateada}: tiene reservas previas anotadas (${horas} h solicitadas). Confirma horario antes de cerrar.`;
+        return { estado: "Con reservas previas (confirmar horario)", textoCorto: `${fechaFormateada} - Revisar horario` };
+      }
+
+      disponibilidadEl.className = "avail-badge avail-libre";
+      disponibilidadEl.textContent = `Fecha ${fechaFormateada}: disponible en agenda para ${horas} h (${esMesa ? "mesa" : "virtual"}).`;
+      return { estado: "Disponible", textoCorto: `${fechaFormateada} - Disponible` };
+    }
+
+    function calcularCotizacion() {
+      const horas = obtenerHorasValidas();
+      const modOption = modalidadEl.options[modalidadEl.selectedIndex];
+      const locOption = localEl.options[localEl.selectedIndex];
+
+      const precioBase = Number(modOption.getAttribute("data-precio"));
+      const nombreModalidad = modOption.getAttribute("data-nombre");
+      const extraLocal = Number(locOption.getAttribute("data-extra"));
+      const nombreLocal = locOption.getAttribute("data-nombre");
+
+      const subtotalJuego = precioBase * horas;
+      const total = subtotalJuego + extraLocal;
+      const disp = evaluarDisponibilidad();
+
+      resHorasLabel.textContent = `Total horas: ${horas} ${horas === 1 ? "hora" : "horas"}`;
+      resTotal.textContent = `Total: S/ ${total.toFixed(2)}`;
+
+      const lineas = [
+        "*Cotizador Roll-In-Time*",
+        `• Opción: ${nombreModalidad} (S/ ${precioBase} x ${horas}h = S/ ${subtotalJuego.toFixed(2)})`,
+        `• Espacio: ${nombreLocal} (+ S/ ${extraLocal.toFixed(2)})`,
+        `• Total horas: ${horas}h`,
+        `• Fecha / Disponibilidad: ${disp.textoCorto}`,
+        `*Total a pagar: S/ ${total.toFixed(2)}*`
+      ];
+
+      resumenTextoEl.value = lineas.join("\n");
+      copyStatusEl.textContent = "";
+      resultadoBox.classList.add("visible");
+    }
+
+    async function copiarResumen() {
+      if (!resultadoBox.classList.contains("visible")) {
+        calcularCotizacion();
+      }
+      const texto = resumenTextoEl.value;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(texto);
+        } else {
+          resumenTextoEl.select();
+          document.execCommand("copy");
+        }
+        copyStatusEl.textContent = "Resumen copiado listo para pegar en WhatsApp.";
+      } catch (err) {
+        resumenTextoEl.select();
+        document.execCommand("copy");
+        copyStatusEl.textContent = "Texto seleccionado; cópialo y pégalo en WhatsApp.";
+      }
+    }
+
+    horasEl.addEventListener("change", evaluarDisponibilidad);
+    fechaEl.addEventListener("change", evaluarDisponibilidad);
+    localEl.addEventListener("change", evaluarDisponibilidad);
+    btnCalcular.addEventListener("click", calcularCotizacion);
+    btnCopiar.addEventListener("click", copiarResumen);
+
+    evaluarDisponibilidad();
+  </script>
+</body>
+</html>
